@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supply disruption agent architecture</title>
+<meta name="claude:search" content="Architecture diagram for an agentic supply disruption assistant. One LLM orchestrator agent calls deterministic tools for orders, inventory, shipments, capacity and suppliers, with a constraint checker and a human approval gate before any simulated write. Includes the tool catalogue, key design decisions and how four demo scenarios exercise the system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#0a2540;--ink:#ffffff;--sky:#8fd3ff;--pink:#ff5c8a;--soft:#c9dcf0;--line:rgba(143,211,255,.25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:40px 20px 64px}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 12px}
+h2{font-weight:600;font-size:24px;line-height:1.2;margin:56px 0 16px;color:var(--sky)}
+p{max-width:70ch;color:var(--soft)}
+.lede{font-size:18px;margin:0 0 28px}
+figure{margin:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0}
+svg{display:block;width:100%;height:auto}
+figcaption{color:var(--soft);font-size:14px;margin-top:12px;max-width:80ch}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;color:var(--sky);overflow-wrap:anywhere}
+ol{padding-left:22px;max-width:80ch}
+ol li{margin:0 0 14px;color:var(--soft)}
+ol b{color:var(--ink)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--soft)}
+.tag.gated{border-color:var(--pink);color:var(--pink)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;color:var(--sky);font-size:14px;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft)}
+td:first-child{color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sky)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>One agent plans, code calculates, a person approves</h1>
+<p class="lede">Architecture of the supply disruption agent for the StatusNeo FDE assessment. The LLM chooses which tool to call next. Every number comes from deterministic Python. No write happens without a human click.</p>
+
+<figure>
+<svg viewBox="0 0 1200 880" role="img" aria-label="Request flows from the user through a Streamlit UI to one orchestrator agent, which calls deterministic tools. Tools read data through a validating data access layer, log to session state, and can only execute a simulated action after an approval token minted by the user's click in the UI.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff5c8a"/></marker>
+</defs>
+<g font-family="Hanken Grotesk, system-ui, sans-serif" fill="#ffffff" font-size="13" text-anchor="middle">
+
+<!-- row 1: user and UI -->
+<rect x="40" y="30" width="140" height="60" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
+<text x="110" y="65" font-size="15" font-weight="600">User</text>
+<rect x="260" y="20" width="650" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
+<text x="585" y="52" font-size="16" font-weight="700">Streamlit UI</text>
+<text x="585" y="78" fill="#c9dcf0">chat · scenario picker · trace panel · Approve / Reject</text>
+<line x1="180" y1="60" x2="256" y2="60" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="218" y="52" font-size="12" fill="#8fd3ff">asks</text>
+
+<!-- row 2: agent and LLM -->
+<rect x="40" y="150" width="160" height="80" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
+<text x="120" y="186" font-size="15" font-weight="600">Anthropic API</text>
+<text x="120" y="208" font-size="12" fill="#c9dcf0">Claude Sonnet 5.5</text>
+<rect x="260" y="140" width="650" height="100" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="2.5"/>
+<text x="585" y="174" font-size="17" font-weight="700">Orchestrator agent</text>
+<text x="585" y="199" fill="#c9dcf0">Claude tool-use loop: plan → call tool → observe → adapt</text>
+<text x="585" y="221" fill="#c9dcf0">step limit · cites record IDs · never does the arithmetic</text>
+<line x1="204" y1="190" x2="256" y2="190" stroke="#8fd3ff" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="230" y="182" font-size="12" fill="#8fd3ff">calls</text>
+<line x1="480" y1="100" x2="480" y2="136" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="472" y="123" font-size="12" fill="#8fd3ff" text-anchor="end">question</text>
+<line x1="690" y1="140" x2="690" y2="104" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="698" y="123" font-size="12" fill="#8fd3ff" text-anchor="start">answer · trace · proposed action</text>
+
+<!-- approval path -->
+<path d="M910 50H975V485H490V494" fill="none" stroke="#ff5c8a" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#p)"/>
+<g text-anchor="start" font-size="12" fill="#ff5c8a">
+<text x="988" y="160" font-weight="700">Approve click</text>
+<text x="988" y="178">mints a one-time token</text>
+<text x="988" y="196">for one action_id;</text>
+<text x="988" y="214">the LLM cannot create it</text>
+</g>
+
+<!-- tool layer -->
+<rect x="40" y="290" width="1120" height="290" rx="10" fill="none" stroke="#8fd3ff" stroke-opacity=".45" stroke-dasharray="4 4"/>
+<text x="60" y="314" text-anchor="start" font-weight="700" fill="#8fd3ff">Tool layer · deterministic Python</text>
+<line x1="585" y1="240" x2="585" y2="286" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="595" y="268" font-size="12" fill="#8fd3ff" text-anchor="start">tool calls (schema-validated)</text>
+
+<g font-size="12">
+<rect x="70" y="326" width="166" height="44" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="153" y="352">get_orders</text>
+<rect x="242" y="326" width="166" height="44" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="325" y="352">get_inventory</text>
+<rect x="414" y="326" width="166" height="44" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="497" y="352">get_shipments</text>
+<rect x="586" y="326" width="166" height="44" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="669" y="352">get_capacity</text>
+<rect x="758" y="326" width="166" height="44" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="841" y="352">get_alternate_suppliers</text>
+</g>
+<line x1="200" y1="370" x2="200" y2="406" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="210" y="393" font-size="12" fill="#8fd3ff" text-anchor="start">rows + record IDs</text>
+
+<rect x="70" y="410" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="200" y="438">calculate_impact</text>
+<rect x="360" y="410" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="490" y="438">evaluate_options</text>
+<rect x="660" y="410" width="264" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="792" y="438">constraint checker (hard rules)</text>
+<line x1="330" y1="433" x2="356" y2="433" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="624" y1="433" x2="656" y2="433" stroke="#8fd3ff" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+
+<rect x="70" y="496" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="200" y="524">propose_action</text>
+<rect x="360" y="496" width="260" height="46" rx="6" fill="#3a1630" stroke="#ff5c8a" stroke-width="2"/>
+<text x="490" y="516" font-weight="700" fill="#ff5c8a">Approval gate</text>
+<text x="490" y="533" font-size="12" fill="#ffc2d3">blocks any call without a token</text>
+<rect x="660" y="496" width="264" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="792" y="524">execute_action</text>
+<line x1="330" y1="519" x2="356" y2="519" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="620" y1="519" x2="656" y2="519" stroke="#ff5c8a" stroke-width="1.5" marker-end="url(#p)"/>
+<line x1="924" y1="519" x2="986" y2="519" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="990" y="499" width="150" height="40" rx="6" fill="none" stroke="#8fd3ff"/>
+<text x="1065" y="524" font-size="12">actions_log.json</text>
+<text x="1065" y="558" font-size="12" fill="#c9dcf0">simulated write only</text>
+
+<!-- row 4 -->
+<line x1="240" y1="580" x2="240" y2="636" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="232" y="613" font-size="12" fill="#8fd3ff" text-anchor="end">query</text>
+<line x1="360" y1="640" x2="360" y2="584" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="370" y="613" font-size="12" fill="#8fd3ff" text-anchor="start">rows, or a structured error</text>
+<line x1="900" y1="580" x2="900" y2="636" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="910" y="613" font-size="12" fill="#8fd3ff" text-anchor="start">logs every call + latency</text>
+
+<rect x="40" y="640" width="520" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
+<text x="300" y="672" font-size="15" font-weight="700">Data access layer</text>
+<text x="300" y="698" fill="#c9dcf0">schema check · conflict detection · fault injection</text>
+<rect x="640" y="640" width="520" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
+<text x="900" y="672" font-size="15" font-weight="700">Session state</text>
+<text x="900" y="698" fill="#c9dcf0">findings · citations · tool trace · pending actions</text>
+
+<!-- row 5 -->
+<line x1="300" y1="720" x2="300" y2="776" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="310" y="753" font-size="12" fill="#8fd3ff" text-anchor="start">loads CSV / JSON</text>
+<line x1="900" y1="780" x2="900" y2="724" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="910" y="753" font-size="12" fill="#8fd3ff" text-anchor="start">reads trace</text>
+
+<rect x="40" y="780" width="520" height="84" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
+<text x="300" y="808" font-size="15" font-weight="700">data/scenarios/</text>
+<text x="300" y="830" fill="#c9dcf0">baseline · compound · changed_input · failure</text>
+<text x="300" y="851" font-size="12" fill="#c9dcf0">orders · inventory · shipments · capacity · suppliers · expected.json</text>
+<rect x="640" y="780" width="520" height="84" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
+<text x="900" y="808" font-size="15" font-weight="700">Eval harness</text>
+<text x="900" y="830" fill="#c9dcf0">runs each scenario through the agent</text>
+<text x="900" y="851" font-size="12" fill="#c9dcf0">scores against expected.json → metrics report</text>
+<line x1="560" y1="822" x2="636" y2="822" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="598" y="813" font-size="11" fill="#8fd3ff">expected.json</text>
+</g>
+</svg>
+<figcaption>A question goes down through one orchestrator agent into deterministic tools. Data comes back up with record IDs attached. The dashed pink path is the only route to a write: a person's Approve click in the UI mints a token, and the gate refuses <code>execute_action</code> without it.</figcaption>
+</figure>
+
+<h2>Five design decisions</h2>
+<ol>
+<li><b>One agent, not a team.</b> One tool-use loop gives one clean trace, fewer LLM hops and lower latency. The agent still adapts: a shortage at one site leads it to check the other site's stock, then alternate suppliers.</li>
+<li><b>The LLM reasons, code calculates.</b> Shortages, delay days and costs come from <code>calculate_impact</code> and <code>evaluate_options</code>, so business correctness can be unit-tested against known answers.</li>
+<li><b>Hard constraints are code, not prompt.</b> The constraint checker rejects any option that breaks capacity, due date, minimum order quantity or budget before the agent can recommend it.</li>
+<li><b>Approval is enforced in code.</b> <code>execute_action</code> needs a one-time token bound to one <code>action_id</code>. Only the UI's Approve button creates it, so a prompt injection or a confused model cannot trigger a write.</li>
+<li><b>Scenarios are data.</b> Each scenario is a folder of CSVs plus <code>expected.json</code>. Changing inputs means editing files, never agent logic. The same folders feed the eval harness.</li>
+</ol>
+
+<h2>Tool catalogue</h2>
+<table class="stack">
+<thead><tr><th>Tool</th><th>Kind</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>get_orders</code></td><td><span class="tag">read</span></td><td>Open orders in a time window: quantity, priority, due date, site</td></tr>
+<tr><td><code>get_inventory</code></td><td><span class="tag">read</span></td><td>On-hand stock by site and part</td></tr>
+<tr><td><code>get_shipments</code></td><td><span class="tag">read</span></td><td>Inbound shipments with original and revised ETA</td></tr>
+<tr><td><code>get_capacity</code></td><td><span class="tag">read</span></td><td>Units per day by site, including reductions</td></tr>
+<tr><td><code>get_alternate_suppliers</code></td><td><span class="tag">read</span></td><td>Lead time, unit cost and minimum order quantity</td></tr>
+<tr><td><code>calculate_impact</code></td><td><span class="tag">calculate</span></td><td>At-risk orders, shortage units and delay days, each with source record IDs</td></tr>
+<tr><td><code>evaluate_options</code></td><td><span class="tag">calculate</span></td><td>Cost, lead time and capacity use per option, plus pass or fail per hard constraint</td></tr>
+<tr><td><code>propose_action</code></td><td><span class="tag">action</span></td><td>Drafts the chosen action and returns an <code>action_id</code></td></tr>
+<tr><td><code>execute_action</code></td><td><span class="tag gated">gated</span></td><td>Simulated write to <code>actions_log.json</code>; refused without an approval token</td></tr>
+</tbody>
+</table>
+
+<h2>How the four demo scenarios use it</h2>
+<table class="stack">
+<thead><tr><th>Scenario</th><th>Input change</th><th>What the system shows</th></tr></thead>
+<tbody>
+<tr><td>Baseline</td><td>One supplier shipment delayed</td><td>Agent calls shipments, then orders, then inventory, then <code>calculate_impact</code>; lists at-risk orders with shortage units and cited records</td></tr>
+<tr><td>Compound disruption</td><td>Delay plus a capacity cut at one site</td><td>Agent adds <code>get_capacity</code>; the constraint checker removes the reschedule option that no longer fits, and the recommendation changes</td></tr>
+<tr><td>Changed input</td><td>Edited quantities, priorities or lead times in the CSVs</td><td>Same code gives a different answer, and it matches the new <code>expected.json</code></td></tr>
+<tr><td>Failure case</td><td>Missing file, conflicting ETAs or a simulated timeout</td><td>Data layer returns a structured error; the agent reports the gap instead of guessing. <code>execute_action</code> without a token is blocked and logged</td></tr>
+</tbody>
+</table>
+
+<div class="cols">
+<section>
+<h2>Where it runs</h2>
+<p>Locally with <code>pip install -r requirements.txt</code> and <code>streamlit run app.py</code>, or with the included Dockerfile. The only external call is the Anthropic API. Its key lives in <code>.env</code>, which git ignores, and the repo ships <code>.env.example</code>. An optional hosted demo can run on Streamlit Community Cloud with the key in that platform's secrets.</p>
+</section>
+<section>
+<h2>What the eval reports</h2>
+<p>Tool call success rate, precision and recall on at-risk orders, calculation accuracy, the share of recommendations that meet every hard constraint, scenario pass rate, unsupported claims and median latency. All of it is computed from the session trace and <code>expected.json</code>.</p>
+</section>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "scenario_id": "baseline",
+  "description": "Primary resin shipment SH-101 to SOUTH slips 96 hours (ETA 2027-01-04T20:00Z -> 2027-01-08T20:00Z). Both sites at normal capacity.",
+  "as_of": "2027-01-04T08:00:00Z",
+  "policy": {
+    "horizon_hours": 72,
+    "production_lead_hours": 24,
+    "expedite_budget": 5000.0,
+    "currency": "USD"
+  }
+}
