@@ -22,16 +22,47 @@ def _header(path: Path) -> set[str]:
         return set(next(csv.reader(f)))
 
 
+ALL = sorted(p.name for p in SCENARIOS.iterdir() if p.is_dir())
+
+
+def test_all_five_scenarios_exist():
+    assert ALL == ["baseline", "changed_input", "compound", "failure", "failure_missing"]
+
+
+@pytest.mark.parametrize("scenario", ALL)
 @pytest.mark.parametrize("name,cols", REQUIRED.items())
-def test_baseline_files_have_required_columns(name, cols):
-    assert cols <= _header(SCENARIOS / "baseline" / name)
+def test_files_have_required_columns(scenario, name, cols):
+    path = SCENARIOS / scenario / name
+    if scenario == "failure_missing" and name == "inventory.csv":
+        assert not path.exists()  # deliberately missing
+        return
+    assert cols <= _header(path)
 
 
-def test_baseline_expected_references_real_orders():
-    base = SCENARIOS / "baseline"
+@pytest.mark.parametrize("scenario", ALL)
+def test_expected_references_real_orders(scenario):
+    base = SCENARIOS / scenario
     with (base / "orders.csv").open(newline="") as f:
         order_ids = {r["order_id"] for r in csv.DictReader(f)}
     expected = json.loads((base / "expected.json").read_text())
-    assert set(expected["impact"]["at_risk_orders"]) <= order_ids
-    assert expected["options"]["recommended"] in expected["options"]["plans"]
-    assert expected["options"]["plans"][expected["options"]["recommended"]]["feasible"]
+    impact = expected["impact"]
+    assert set(impact["at_risk_orders"]) | set(impact.get("unresolved_orders", [])) <= order_ids
+    rec = expected["options"]["recommended"]
+    if rec is not None:
+        assert expected["options"]["plans"][rec]["feasible"]
+        assert expected["options"]["plans"][expected["options"]["runner_up"]]["feasible"]
+
+
+@pytest.mark.parametrize("scenario", ALL)
+def test_expected_recommendation_follows_ranking_rule(scenario):
+    """R12: among feasible plans, fewest late orders, then fewest late hours, then lowest cost."""
+    opts = json.loads((SCENARIOS / scenario / "expected.json").read_text())["options"]
+    if opts["recommended"] is None:
+        return
+    ranked = sorted(
+        (n for n, p in opts["plans"].items() if p["feasible"]),
+        key=lambda n: (len(opts["plans"][n]["late_orders"]), sum(opts["plans"][n]["late_orders"].values()),
+                       opts["plans"][n]["cost"]))
+    assert ranked[:2] == [opts["recommended"], opts["runner_up"]]
+    for p in opts["plans"].values():
+        assert p["feasible"] == (not p["violations"])

@@ -1,0 +1,40 @@
+{
+  "scenario_id": "failure_missing",
+  "derived_by": "hand calculation from docs/business_rules.md (see derivations there)",
+  "window": {
+    "as_of": "2027-01-04T08:00:00Z",
+    "window_end": "2027-01-07T08:00:00Z",
+    "orders_in_window": [
+      "SO-1001",
+      "SO-1002",
+      "SO-1003",
+      "SO-1004",
+      "NO-2001",
+      "NO-2002"
+    ],
+    "orders_out_of_window": [
+      "SO-1005",
+      "NO-2003"
+    ]
+  },
+  "impact": {
+    "status": "error",
+    "at_risk_orders": [],
+    "errors": [
+      {
+        "source": "inventory.csv",
+        "code": "MISSING_SOURCE"
+      }
+    ]
+  },
+  "options": {
+    "status": "blocked",
+    "recommended": null,
+    "requires": [
+      "restore inventory source"
+    ]
+  },
+  "approval": {
+    "execute_without_token": "BLOCKED"
+  }
+}

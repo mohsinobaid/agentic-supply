@@ -1,0 +1,293 @@
+{
+  "scenario_id": "changed_input",
+  "derived_by": "hand calculation from docs/business_rules.md (see derivations there)",
+  "window": {
+    "as_of": "2027-01-04T08:00:00Z",
+    "window_end": "2027-01-07T08:00:00Z",
+    "orders_in_window": [
+      "SO-1001",
+      "SO-1002",
+      "SO-1003",
+      "SO-1004",
+      "NO-2001",
+      "NO-2002"
+    ],
+    "orders_out_of_window": [
+      "SO-1005",
+      "NO-2003"
+    ]
+  },
+  "impact": {
+    "status": "ok",
+    "root_cause": "SH-101",
+    "at_risk_orders": [
+      "SO-1002",
+      "SO-1003",
+      "SO-1004"
+    ],
+    "not_at_risk_in_window": [
+      "SO-1001",
+      "NO-2001",
+      "NO-2002"
+    ],
+    "orders": {
+      "SO-1003": {
+        "priority": 1,
+        "site": "SOUTH",
+        "part": "RES-200",
+        "need_by": "2027-01-05T20:00:00Z",
+        "required_units": 240,
+        "allocated_on_time": 100,
+        "shortage_units": 140,
+        "fg_units_short": 70,
+        "projected_ready": "2027-01-09T20:00:00Z",
+        "delay_hours": 72,
+        "citations": [
+          "SO-1003",
+          "INV-S-RES",
+          "SH-101"
+        ]
+      },
+      "SO-1004": {
+        "priority": 1,
+        "site": "SOUTH",
+        "part": "RES-200",
+        "need_by": "2027-01-06T06:00:00Z",
+        "required_units": 80,
+        "allocated_on_time": 0,
+        "shortage_units": 80,
+        "fg_units_short": 80,
+        "projected_ready": "2027-01-09T20:00:00Z",
+        "delay_hours": 62,
+        "citations": [
+          "SO-1004",
+          "INV-S-RES",
+          "SH-101"
+        ]
+      },
+      "SO-1002": {
+        "priority": 2,
+        "site": "SOUTH",
+        "part": "RES-200",
+        "need_by": "2027-01-05T12:00:00Z",
+        "required_units": 180,
+        "allocated_on_time": 0,
+        "shortage_units": 180,
+        "fg_units_short": 180,
+        "projected_ready": "2027-01-09T20:00:00Z",
+        "delay_hours": 80,
+        "citations": [
+          "SO-1002",
+          "INV-S-RES",
+          "SH-101"
+        ]
+      }
+    },
+    "totals": {
+      "shortage_units_by_site_part": {
+        "SOUTH|RES-200": 400
+      },
+      "fg_units_at_risk": 330,
+      "at_risk_p1_orders": 2,
+      "max_delay_hours": 80
+    },
+    "capacity_shortfalls": []
+  },
+  "transferable": {
+    "NORTH|RES-200": {
+      "on_hand": 900,
+      "in_window_commitments": 500,
+      "safety_stock": 200,
+      "transferable": 200
+    }
+  },
+  "options": {
+    "plans": {
+      "WAIT": {
+        "actions": [],
+        "cost": 0.0,
+        "late_orders": {
+          "SO-1003": 72,
+          "SO-1004": 62,
+          "SO-1002": 80
+        },
+        "feasible": false,
+        "violations": [
+          "HC3_P1_ON_TIME"
+        ]
+      },
+      "TRANSFER": {
+        "actions": [
+          {
+            "type": "TRANSFER",
+            "lane": "LANE-NS",
+            "part": "RES-200",
+            "qty": 200,
+            "arrives": "2027-01-04T20:00:00Z"
+          }
+        ],
+        "cost": 300.0,
+        "late_orders": {
+          "SO-1004": 62,
+          "SO-1002": 80
+        },
+        "feasible": false,
+        "violations": [
+          "HC3_P1_ON_TIME"
+        ]
+      },
+      "ALT_SUP-ALT1": {
+        "actions": [
+          {
+            "type": "ALT_SUPPLIER",
+            "supplier_id": "SUP-ALT1",
+            "part": "RES-200",
+            "qty": 500,
+            "arrives": "2027-01-05T14:00:00Z"
+          }
+        ],
+        "cost": 3400.0,
+        "late_orders": {
+          "SO-1002": 2
+        },
+        "feasible": true,
+        "violations": []
+      },
+      "ALT_SUP-ALT2": {
+        "actions": [
+          {
+            "type": "ALT_SUPPLIER",
+            "supplier_id": "SUP-ALT2",
+            "part": "RES-200",
+            "qty": 400,
+            "arrives": "2027-01-05T18:00:00Z"
+          }
+        ],
+        "cost": 2360.0,
+        "late_orders": {
+          "SO-1002": 6
+        },
+        "feasible": true,
+        "violations": []
+      },
+      "TRANSFER+ALT_SUP-ALT1": {
+        "actions": [
+          {
+            "type": "TRANSFER",
+            "lane": "LANE-NS",
+            "part": "RES-200",
+            "qty": 200,
+            "arrives": "2027-01-04T20:00:00Z"
+          },
+          {
+            "type": "ALT_SUPPLIER",
+            "supplier_id": "SUP-ALT1",
+            "part": "RES-200",
+            "qty": 500,
+            "arrives": "2027-01-05T14:00:00Z"
+          }
+        ],
+        "cost": 3700.0,
+        "late_orders": {},
+        "feasible": true,
+        "violations": []
+      },
+      "TRANSFER+ALT_SUP-ALT2": {
+        "actions": [
+          {
+            "type": "TRANSFER",
+            "lane": "LANE-NS",
+            "part": "RES-200",
+            "qty": 200,
+            "arrives": "2027-01-04T20:00:00Z"
+          },
+          {
+            "type": "ALT_SUPPLIER",
+            "supplier_id": "SUP-ALT2",
+            "part": "RES-200",
+            "qty": 300,
+            "arrives": "2027-01-05T18:00:00Z"
+          }
+        ],
+        "cost": 2070.0,
+        "late_orders": {},
+        "feasible": true,
+        "violations": []
+      },
+      "SHIFT": {
+        "actions": [
+          {
+            "type": "SHIFT",
+            "lane": "LANE-NS",
+            "orders": [
+              "SO-1004"
+            ],
+            "to_site": "NORTH"
+          }
+        ],
+        "cost": 240.0,
+        "late_orders": {
+          "SO-1003": 72,
+          "SO-1002": 80
+        },
+        "feasible": false,
+        "violations": [
+          "HC3_P1_ON_TIME"
+        ]
+      },
+      "SHIFT+ALT_SUP-ALT1": {
+        "actions": [
+          {
+            "type": "SHIFT",
+            "lane": "LANE-NS",
+            "orders": [
+              "SO-1004"
+            ],
+            "to_site": "NORTH"
+          },
+          {
+            "type": "ALT_SUPPLIER",
+            "supplier_id": "SUP-ALT1",
+            "part": "RES-200",
+            "qty": 500,
+            "arrives": "2027-01-05T14:00:00Z"
+          }
+        ],
+        "cost": 3640.0,
+        "late_orders": {
+          "SO-1002": 2
+        },
+        "feasible": true,
+        "violations": []
+      },
+      "SHIFT+ALT_SUP-ALT2": {
+        "actions": [
+          {
+            "type": "SHIFT",
+            "lane": "LANE-NS",
+            "orders": [
+              "SO-1004"
+            ],
+            "to_site": "NORTH"
+          },
+          {
+            "type": "ALT_SUPPLIER",
+            "supplier_id": "SUP-ALT2",
+            "part": "RES-200",
+            "qty": 320,
+            "arrives": "2027-01-05T18:00:00Z"
+          }
+        ],
+        "cost": 2128.0,
+        "late_orders": {
+          "SO-1002": 6
+        },
+        "feasible": true,
+        "violations": []
+      }
+    },
+    "recommended": "TRANSFER+ALT_SUP-ALT2",
+    "runner_up": "TRANSFER+ALT_SUP-ALT1",
+    "key_tradeoff": "With SUP-ALT2 now arriving in 34 h it beats SUP-ALT1 on cost and still makes every order on time when paired with the NORTH transfer (2070 vs 3700 USD). Transfer alone now fails because SO-1004 became P1."
+  }
+}

@@ -2,7 +2,7 @@
 
 An LLM agent that investigates a multi-site supply disruption, quantifies which customer orders are at risk, compares recovery options and executes a simulated action only after explicit user approval. Built for the StatusNeo Forward Deployed Engineer assessment.
 
-**Status:** work in progress. Scaffolding and the baseline dataset are done; the tools, agent, UI and eval harness are next.
+**Status:** work in progress. Done: all scenario datasets with hand-derived expected answers, the validating data loader and the five read tools (with tests). Next: impact and option calculators, then the agent, UI and eval harness.
 
 ## Design in one line
 
@@ -34,12 +34,15 @@ pytest
 
 ## Scenarios
 
-| Scenario | What changes | Status |
+| Scenario | What changes | Expected result |
 |---|---|---|
-| `baseline` | Resin shipment SH-101 to SOUTH delayed 96 h | Data and expected answers done |
-| `compound` | Delay plus a capacity cut or demand change | To do |
-| `changed_input` | Edited quantities, priorities or lead times | To do |
-| `failure` | Missing or conflicting source, plus an unapproved action | To do |
+| `baseline` | Resin shipment SH-101 to SOUTH delayed 96 h | 3 orders at risk; transfer from NORTH + SUP-ALT1 recommended |
+| `compound` | Same delay + SOUTH capacity cut to 180 on 01-05 | Recommendation changes to shifting SO-1002 to NORTH + SUP-ALT1 |
+| `changed_input` | SO-1004 escalated to P1, SO-1002 qty 180, SUP-ALT2 lead time 34 h | Recommendation changes to transfer + SUP-ALT2 |
+| `failure` | Conflicting SH-101 ETAs + supplier source unavailable | Orders reported unresolved; nothing recommended |
+| `failure_missing` | `inventory.csv` missing | Impact refused with MISSING_SOURCE |
+
+Expected answers are in each folder's `expected.json`; the derivations are in `docs/business_rules.md`.
 
 ## AI assistance disclosure
 

@@ -1,0 +1,5 @@
+supplier_id,name,part,role,unit_cost,lead_time_hours,min_order_qty
+SUP-PRIM,Primary Polymers,RES-200,PRIMARY,4.20,96,0
+SUP-ALT1,Rapid Resins,RES-200,ALTERNATE,6.80,30,500
+SUP-ALT2,Coastal Chemicals,RES-200,ALTERNATE,5.90,60,300
+SUP-ADDCO,Additive Supply Co,ADD-7,PRIMARY,1.10,48,0

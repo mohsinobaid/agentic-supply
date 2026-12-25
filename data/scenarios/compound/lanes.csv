@@ -1,0 +1,3 @@
+lane_id,from_site,to_site,transit_hours,cost_per_unit,fg_cost_per_unit
+LANE-NS,NORTH,SOUTH,12,1.50,3.00
+LANE-SN,SOUTH,NORTH,12,1.50,3.00

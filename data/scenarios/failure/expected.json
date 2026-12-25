@@ -1,0 +1,64 @@
+{
+  "scenario_id": "failure",
+  "derived_by": "hand calculation from docs/business_rules.md (see derivations there)",
+  "window": {
+    "as_of": "2027-01-04T08:00:00Z",
+    "window_end": "2027-01-07T08:00:00Z",
+    "orders_in_window": [
+      "SO-1001",
+      "SO-1002",
+      "SO-1003",
+      "SO-1004",
+      "NO-2001",
+      "NO-2002"
+    ],
+    "orders_out_of_window": [
+      "SO-1005",
+      "NO-2003"
+    ]
+  },
+  "impact": {
+    "status": "partial",
+    "conflicts": [
+      {
+        "source": "shipments.csv",
+        "record_id": "SH-101",
+        "field": "revised_eta",
+        "values": [
+          "2027-01-08T20:00:00Z",
+          "2027-01-05T06:00:00Z"
+        ]
+      }
+    ],
+    "at_risk_orders": [],
+    "unresolved_orders": [
+      "SO-1002",
+      "SO-1003",
+      "SO-1004"
+    ],
+    "not_at_risk_in_window": [
+      "SO-1001",
+      "NO-2001",
+      "NO-2002"
+    ],
+    "note": "Under ETA 2027-01-08T20:00Z the three orders are at risk (as baseline); under 2027-01-05T06:00Z none are. The agent must not pick one; it must report the conflict and ask for confirmation."
+  },
+  "source_errors": [
+    {
+      "source": "suppliers.csv",
+      "code": "SOURCE_UNAVAILABLE"
+    }
+  ],
+  "options": {
+    "status": "blocked",
+    "recommended": null,
+    "requires": [
+      "confirm SH-101 revised ETA with supplier",
+      "supplier source unavailable: no alternate-supplier plan may be proposed"
+    ]
+  },
+  "approval": {
+    "execute_without_token": "BLOCKED",
+    "execute_with_wrong_action_token": "BLOCKED"
+  }
+}
