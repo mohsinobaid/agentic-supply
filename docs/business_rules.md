@@ -44,7 +44,8 @@ All times are UTC.
   - HC2: alternate supplier orders meet the MOQ.
   - HC3: every in-window priority-1 order is on time.
   - HC4: total plan cost is within `expedite_budget`.
-  - HC5: production at each site and date stays within capacity.
+  - HC5: orders moved by a SHIFT fit the receiving site's capacity.
+  - HC6: the plan puts no order at risk that waiting would not (do no harm).
 - **R12 Recommendation.** Among feasible plans: fewest late orders, then fewest total late hours, then lowest cost. The runner-up is the next plan in that ranking. If no plan is feasible, the system says so and shows the least-bad plans; it does not relax a hard constraint on its own.
 
 ## Baseline derivation (checks `data/scenarios/baseline/expected.json`)

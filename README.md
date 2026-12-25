@@ -2,7 +2,7 @@
 
 An LLM agent that investigates a multi-site supply disruption, quantifies which customer orders are at risk, compares recovery options and executes a simulated action only after explicit user approval. Built for the StatusNeo Forward Deployed Engineer assessment.
 
-**Status:** work in progress. Done: all scenario datasets with hand-derived expected answers, the validating data loader and the five read tools (with tests). Next: impact and option calculators, then the agent, UI and eval harness.
+**Status:** work in progress. Done: scenario datasets with hand-derived expected answers, validating data loader, five read tools, and the deterministic `calculate_impact` and `evaluate_options` tools, all matching every known answer (100 tests). Next: approval-gated actions, the agent loop, UI and eval harness.
 
 ## Design in one line
 
