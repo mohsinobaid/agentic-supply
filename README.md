@@ -2,7 +2,7 @@
 
 An LLM agent that investigates a multi-site supply disruption, quantifies which customer orders are at risk, compares recovery options and executes a simulated action only after explicit user approval. Built for the StatusNeo Forward Deployed Engineer assessment.
 
-**Status:** work in progress. Done: scenario datasets with hand-derived expected answers, validating data loader, five read tools, and the deterministic `calculate_impact` and `evaluate_options` tools, all matching every known answer (100 tests). Next: approval-gated actions, the agent loop, UI and eval harness.
+**Status:** work in progress. Done: scenario datasets with hand-derived expected answers, validating data loader, five read tools, and the deterministic `calculate_impact` and `evaluate_options` tools, all matching every known answer (100 tests). Agent loop (Claude Opus 5.5, manual tool loop with trace) and the approval gate are built and tested with a scripted model. Next: UI and eval harness.
 
 ## Design in one line
 
@@ -28,9 +28,20 @@ Requires Python 3.11 or newer.
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env    # then set ANTHROPIC_API_KEY
-pytest
+cp .env.example .env    # optional: model, effort, step limit
+ant auth login          # or set ANTHROPIC_API_KEY in .env
+pytest                  # no API calls; the agent loop is tested with a scripted fake model
 ```
+
+## Run
+
+```bash
+python -m agent --scenario baseline "Which orders are at risk in the next 72 hours? Can we fulfil them?"
+python -m agent --scenario compound --trace "..."             # print the full execution trace
+python -m agent --scenario baseline --fault suppliers=unavailable "..."
+```
+
+Any proposed action is shown after the answer and needs a typed `y` to run. Approval happens in that prompt, never inside the agent.
 
 ## Scenarios
 
