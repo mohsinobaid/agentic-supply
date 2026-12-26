@@ -7,6 +7,9 @@ from typing import Any, Iterable
 from data_access import DataIssue, TableResult
 
 
+INFO_CODES = {"DUPLICATE", "ACCESS_SCOPED"}
+
+
 def iso(v: datetime | date | None) -> str | None:
     if v is None:
         return None
@@ -24,7 +27,9 @@ def envelope(tool: str, data: Any, issues: Iterable[DataIssue] = (), record_ids:
              blocked: bool = False) -> dict[str, Any]:
     """status: ok (clean), partial (data returned but some issues), error (nothing usable returned)."""
     issues = list(issues)
-    status = "error" if blocked else ("partial" if any(i.code != "DUPLICATE" for i in issues) else "ok")
+    # DUPLICATE (identical rows merged) and ACCESS_SCOPED (rows outside the user's sites) are informational:
+    # the data returned is complete for what this user may see.
+    status = "error" if blocked else ("partial" if any(i.code not in INFO_CODES for i in issues) else "ok")
     return {
         "tool": tool,
         "status": status,

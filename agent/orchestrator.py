@@ -13,10 +13,11 @@ from typing import Any
 import anthropic
 
 from data_access import Scenario
+from governance import User
 
 from .actions import ApprovalGate
 from .config import AgentConfig
-from .prompts import SYSTEM_PROMPT
+from .prompts import SYSTEM_PROMPT, user_context
 from .tools_registry import TOOL_DEFS, ToolBox, result_text
 from .trace import Trace
 
@@ -37,14 +38,22 @@ class AgentResult:
 
 class SupplyAgent:
     def __init__(self, scenario: str | Scenario, client: Any = None, config: AgentConfig | None = None,
-                 gate: ApprovalGate | None = None, faults: dict[str, str] | None = None):
-        self.scenario = scenario if isinstance(scenario, Scenario) else Scenario.load(scenario, faults=faults)
+                 gate: ApprovalGate | None = None, faults: dict[str, str] | None = None, user: User | None = None):
+        self.gate = gate or ApprovalGate()
+        self.user = user or self.gate.policy.user()
+        # Permission scope is applied when data loads: the session only ever reads the user's sites.
+        if isinstance(scenario, Scenario):
+            sc = scenario if scenario.scope == self.user.sites else Scenario(scenario.path, scenario.faults,
+                                                                             self.user.sites)
+        else:
+            sc = Scenario.load(scenario, faults=faults, scope=self.user.sites)
+        self.scenario = sc
         self.config = config or AgentConfig()
         self.client = client or anthropic.Anthropic()
-        self.gate = gate or ApprovalGate()
-        self.toolbox = ToolBox(self.scenario, self.gate)
+        self.toolbox = ToolBox(self.scenario, self.gate, self.user)
         self.messages: list[dict[str, Any]] = []
-        self.system = [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}]
+        self.system = [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}},
+                       {"type": "text", "text": user_context(self.user)}]
 
     def _create(self):
         kw: dict[str, Any] = dict(

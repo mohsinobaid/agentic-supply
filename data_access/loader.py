@@ -11,7 +11,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from pydantic import BaseModel, ValidationError
 
@@ -37,6 +37,12 @@ TABLES: dict[str, tuple[str, type[BaseModel], tuple[str, ...]]] = {
     "lanes": ("lanes.csv", Lane, ("lane_id",)),
 }
 
+# table name -> the site fields a user must be allowed to see for a row to load (tables without sites: all users)
+SITE_FIELDS: dict[str, tuple[str, ...]] = {
+    "orders": ("site",), "inventory": ("site",), "shipments": ("dest_site",), "capacity": ("site",),
+    "lanes": ("from_site", "to_site"),
+}
+
 SCENARIOS_DIR = Path(__file__).resolve().parent.parent / "data" / "scenarios"
 
 
@@ -46,7 +52,7 @@ class ScenarioError(Exception):
 
 @dataclass(frozen=True)
 class DataIssue:
-    code: str  # MISSING_SOURCE | SOURCE_UNAVAILABLE | SCHEMA_ERROR | CONFLICT | DUPLICATE
+    code: str  # MISSING_SOURCE | SOURCE_UNAVAILABLE | SCHEMA_ERROR | CONFLICT | DUPLICATE | ACCESS_SCOPED
     source: str
     detail: str
     record_ids: tuple[str, ...] = ()
@@ -92,8 +98,11 @@ def record_id(row: BaseModel) -> str:
 class Scenario:
     """One scenario folder. Tables load lazily and are cached; faults can be injected per table."""
 
-    def __init__(self, path: Path, faults: dict[str, str] | None = None):
+    def __init__(self, path: Path, faults: dict[str, str] | None = None, scope: Iterable[str] | None = None):
         self.path = Path(path)
+        # Permission scope: the sites this session may see. None = all sites. Enforced here, as tables load,
+        # so nothing downstream (engine, tools, model) ever receives an out-of-scope record.
+        self.scope = frozenset(scope) if scope is not None else None
         meta_file = self.path / "scenario.json"
         if not meta_file.exists():
             raise ScenarioError(f"scenario.json not found in {self.path}")
@@ -105,11 +114,12 @@ class Scenario:
         self._cache: dict[str, TableResult] = {}
 
     @classmethod
-    def load(cls, name_or_path: str | Path, faults: dict[str, str] | None = None) -> "Scenario":
+    def load(cls, name_or_path: str | Path, faults: dict[str, str] | None = None,
+             scope: Iterable[str] | None = None) -> "Scenario":
         p = Path(name_or_path)
         if not p.is_dir():
             p = SCENARIOS_DIR / str(name_or_path)
-        return cls(p, faults)
+        return cls(p, faults, scope)
 
     # --- convenience -------------------------------------------------------------------------
     @property
@@ -122,8 +132,28 @@ class Scenario:
 
     def table(self, name: str) -> TableResult:
         if name not in self._cache:
-            self._cache[name] = self._load_table(name)
+            self._cache[name] = self._apply_scope(self._load_table(name))
         return self._cache[name]
+
+    def _apply_scope(self, t: TableResult) -> TableResult:
+        fields = SITE_FIELDS.get(t.name)
+        if self.scope is None or not fields or not t.available:
+            return t
+        visible = lambda r: all(getattr(r, f) in self.scope for f in fields)
+        hidden = [r for r in t.rows if not visible(r)]
+        t.rows = [r for r in t.rows if visible(r)]
+        for key in [k for k, rows in t.conflicts.items() if not any(visible(r) for r in rows)]:
+            rows = t.conflicts.pop(key)
+            hidden.extend(rows)
+            rid = record_id(rows[0])  # its CONFLICT issue would reveal the hidden values, so drop it too
+            t.issues = [i for i in t.issues if not (i.code == "CONFLICT" and rid in i.record_ids)]
+        if hidden:
+            sites = sorted({getattr(r, f) for r in hidden for f in fields} - self.scope)
+            t.issues.append(DataIssue(
+                "ACCESS_SCOPED", TABLES[t.name][0],
+                f"{len(hidden)} record(s) for {', '.join(sites)} are outside this user's access and were not "
+                "loaded; conclusions cover only the user's sites"))
+        return t
 
     # --- loading -----------------------------------------------------------------------------
     def _load_table(self, name: str) -> TableResult:

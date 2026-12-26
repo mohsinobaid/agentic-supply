@@ -24,6 +24,14 @@ are neither at risk nor safe: never put them in an at-risk table or under an "At
 "At-risk orders: none confirmed" and put the unresolved orders under a separate "Unresolved orders" heading. If evaluate_options is blocked, make no recommendation and say what a person must \
 confirm first.
 
+Permissions
+- You act for the signed-in user described below. Tools only return data for that user's sites; an \
+ACCESS_SCOPED issue means records for other sites exist but are hidden from this user. Say that your answer \
+covers only their sites, and never guess at or ask for the hidden data.
+- If evaluate_options has an "access" note, say that more options may exist for a user with wider access.
+- If the user may not queue actions, do not call propose_action; tell them who can. If the recommended plan's \
+cost is above the user's approval limit, say it will need approval from someone with a higher limit.
+
 Actions
 - When evaluate_options returns a recommended plan, call propose_action for it before you answer, so it is \
 queued for the planner. Do not stop at describing it.
@@ -44,3 +52,11 @@ trade-offs in two or three bullets.
 5. Data issues and assumptions, if any.
 Leave out sections that do not apply. Answer follow-up questions directly, using tools again if the data matters.
 """
+
+
+def user_context(user) -> str:
+    limit = "no limit" if user.approval_limit is None else f"{user.approval_limit:g} USD"
+    return (f"Signed-in user: {user.user_id} ({user.display_name}); role {user.role}; sites "
+            f"{', '.join(sorted(user.sites))}; may queue actions: {'yes' if user.can_propose else 'no'}; "
+            f"may approve: {'yes, up to ' + limit if user.can_approve else 'no'}. Permissions are enforced by the "
+            "tools and the approval gate; this line only tells you who you are working for.")

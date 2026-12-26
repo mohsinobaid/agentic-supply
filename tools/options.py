@@ -42,7 +42,7 @@ def apply_shift(st: State, lane, order_ids: list[str]) -> dict[str, Any]:
             o.need_by = o.due_at - lead
             o.extra_transit_h = lane.transit_hours
             units += o.qty
-    return {"type": "SHIFT", "lane": lane.lane_id, "orders": order_ids, "to_site": lane.from_site,
+    return {"type": "SHIFT", "lane": lane.lane_id, "orders": order_ids, "from_site": lane.to_site, "to_site": lane.from_site,
             "fg_units": units, "cost": round(units * lane.fg_cost_per_unit, 2)}
 
 
@@ -83,6 +83,16 @@ def pick_shift_orders(st: State, base: dict[str, Any], lane, target: str) -> lis
                 budget[p] -= q
             load[need_by.date()] = load.get(need_by.date(), 0) + o.qty
     return moved
+
+
+def _access_note(sc: Scenario) -> str | None:
+    """Plans this user cannot see because they need another site's data (permission scope, not a data fault)."""
+    if sc.scope is None:
+        return None
+    if any(i.code == "ACCESS_SCOPED" for i in sc.table("lanes").issues):
+        return ("transfer and shift plans need data for sites outside this user's access, so they were not "
+                "evaluated; a user with access to all sites may see more options")
+    return None
 
 
 # ---- plan evaluation ------------------------------------------------------------------------------------------
@@ -234,6 +244,7 @@ def evaluate_options(sc: Scenario) -> dict[str, Any]:
         "tradeoffs_vs_recommended": tradeoffs,
         "least_bad_if_none_feasible": [p["name"] for p in sorted(plans.values(), key=_rank_key)[:3]] if not rec else [],
         "notes": notes,
+        "access": _access_note(sc),
     }
     ids = [a.get("supplier_id") or a.get("lane") for p in plans.values() for a in p["actions"]]
     ids += [x["record_id"] for x in xfer_info.values()]  # the source inventory behind each transfer limit

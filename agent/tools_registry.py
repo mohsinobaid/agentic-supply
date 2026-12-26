@@ -15,7 +15,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 import tools as T
 from data_access import Scenario
 
-from .actions import ApprovalGate
+from governance import User
+
+from .actions import ApprovalGate, plan_sites
 
 
 class _In(BaseModel):
@@ -114,9 +116,10 @@ TOOL_DEFS: list[dict[str, Any]] = [
 class ToolBox:
     """Binds the tool functions to one scenario and one approval gate for a session."""
 
-    def __init__(self, scenario: Scenario, gate: ApprovalGate):
+    def __init__(self, scenario: Scenario, gate: ApprovalGate, user: User | None = None):
         self.sc = scenario
         self.gate = gate
+        self.user = user or gate.policy.user()
         self.last_options: dict[str, Any] | None = None
         sc = scenario
         self._impl: dict[str, tuple[type[BaseModel], Callable[[Any], dict[str, Any]]]] = {
@@ -137,6 +140,11 @@ class ToolBox:
         return r
 
     def _propose(self, a: ProposeIn) -> dict[str, Any]:
+        allowed = self.gate.policy.check_propose(self.user)
+        if not allowed.allowed:
+            return {"tool": "propose_action", "status": "error", "data": None, "issues": [{
+                "code": "PERMISSION_DENIED", "rule": allowed.rule,
+                "detail": f"{self.user.user_id}: {allowed.reason}. A planner or operations manager can queue it."}]}
         data = (self.last_options or {}).get("data") or {}
         plan = (data.get("plans") or {}).get(a.plan_name)
         if plan is None:
@@ -146,9 +154,12 @@ class ToolBox:
         if not plan["feasible"]:
             return {"tool": "propose_action", "status": "error", "data": None, "issues": [{
                 "code": "INFEASIBLE_PLAN", "detail": f"{a.plan_name} violates {plan['violations']}; not proposable."}]}
-        pa = self.gate.propose(self.sc.meta.scenario_id, a.plan_name, plan)
+        pa = self.gate.propose(self.sc.meta.scenario_id, a.plan_name, plan, proposed_by=self.user)
+        can = self.gate.policy.check_approve(self.user, float(plan["cost"]), plan_sites(plan))
         return {"tool": "propose_action", "status": "ok", "issues": [], "data": {
             "action_id": pa.action_id, "status": pa.status, "plan_name": a.plan_name, "cost": plan["cost"],
+            "current_user_can_approve": can.allowed,
+            "approval_note": can.reason if not can.allowed else None,
             "note": "Queued for human approval in the UI. Nothing has been executed."}}
 
     def _execute(self, a: ExecuteIn) -> dict[str, Any]:

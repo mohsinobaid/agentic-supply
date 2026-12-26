@@ -53,7 +53,7 @@ td:first-child{color:var(--ink)}
 <text x="110" y="65" font-size="15" font-weight="600">User</text>
 <rect x="260" y="20" width="650" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="585" y="52" font-size="16" font-weight="700">Streamlit UI  (or CLI)</text>
-<text x="585" y="78" fill="#c9dcf0">chat · execution trace · Actions (approve / reject) · data editor · outage toggles</text>
+<text x="585" y="78" fill="#c9dcf0">user picker · chat · trace · Actions (approve / reject) · data editor · outage toggles</text>
 <line x1="180" y1="60" x2="256" y2="60" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
 <text x="218" y="52" font-size="12" fill="#8fd3ff">asks</text>
 
@@ -110,7 +110,7 @@ td:first-child{color:var(--ink)}
 <text x="200" y="533" font-size="11" fill="#c9dcf0">feasible plans only · returns action_id</text>
 <rect x="360" y="496" width="260" height="46" rx="6" fill="#3a1630" stroke="#ff5c8a" stroke-width="2"/>
 <text x="490" y="516" font-weight="700" fill="#ff5c8a">Approval gate</text>
-<text x="490" y="533" font-size="12" fill="#ffc2d3">blocks any call without a token</text>
+<text x="490" y="533" font-size="11" fill="#ffc2d3">token required · role, sites and limit checked</text>
 <rect x="660" y="496" width="264" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="792" y="524">execute_action</text>
 <line x1="330" y1="519" x2="356" y2="519" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
 <line x1="620" y1="519" x2="656" y2="519" stroke="#ff5c8a" stroke-width="1.5" marker-end="url(#p)"/>
@@ -129,10 +129,12 @@ td:first-child{color:var(--ink)}
 
 <rect x="40" y="640" width="520" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="300" y="672" font-size="15" font-weight="700">Data access layer</text>
-<text x="300" y="698" fill="#c9dcf0">schema check · conflict detection · missing / unavailable sources</text>
+<text x="300" y="694" fill="#c9dcf0">schema check · conflict detection · missing / unavailable sources</text>
+<text x="300" y="712" font-size="12" fill="#ffc2d3">permission scope: only the signed-in user's sites are loaded</text>
 <rect x="640" y="640" width="520" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="900" y="672" font-size="15" font-weight="700">Session state</text>
-<text x="900" y="698" fill="#c9dcf0">tool trace (inputs, outputs, latency, tokens) · pending actions</text>
+<text x="900" y="694" fill="#c9dcf0">tool trace (inputs, outputs, latency, tokens) · pending actions</text>
+<text x="900" y="712" font-size="12" fill="#c9dcf0">hash-chained audit log: who acted, under which policy rule</text>
 
 <!-- row 5 -->
 <line x1="300" y1="720" x2="300" y2="776" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
@@ -146,7 +148,7 @@ td:first-child{color:var(--ink)}
 <text x="300" y="851" font-size="12" fill="#c9dcf0">orders · bom · inventory · shipments · capacity · suppliers · lanes</text>
 <rect x="640" y="780" width="520" height="84" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="900" y="808" font-size="15" font-weight="700">Eval harness</text>
-<text x="900" y="830" fill="#c9dcf0">6 live cases × N runs · offline known-answer check</text>
+<text x="900" y="830" fill="#c9dcf0">7 live cases × N runs · offline known-answer check</text>
 <text x="900" y="851" font-size="12" fill="#c9dcf0">claim check · precision / recall · latency · cost → report</text>
 <line x1="560" y1="822" x2="636" y2="822" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
 <text x="598" y="813" font-size="11" fill="#8fd3ff">expected.json</text>
@@ -155,12 +157,13 @@ td:first-child{color:var(--ink)}
 <figcaption>A question goes down through one orchestrator agent into deterministic tools. Data comes back up with record IDs attached. The dashed pink path is the only route to a write: a person's Approve click in the UI mints a token, and the gate refuses <code>execute_action</code> without it.</figcaption>
 </figure>
 
-<h2>Five design decisions</h2>
+<h2>Six design decisions</h2>
 <ol>
 <li><b>One agent, not a team.</b> One tool-use loop gives one clean trace, fewer LLM hops and lower latency. The agent still adapts: a capacity cut leads it to check capacity, and conflicting or missing data stops it before it recommends anything. Because the tools do all the calculation, a small model is enough: Claude Haiku 5.5 passes the same 18/18 evaluation runs as Opus 5.5 at about 2.5% of the cost.</li>
 <li><b>The LLM reasons, code calculates.</b> Shortages, delay days and costs come from <code>calculate_impact</code> and <code>evaluate_options</code>, so business correctness can be unit-tested against known answers.</li>
 <li><b>Hard constraints are code, not prompt.</b> The constraint checker marks a plan infeasible if it takes a source site below its own needs and safety stock, breaks a minimum order quantity, leaves a priority-1 order late, exceeds the budget, overloads the receiving site, or puts a new order at risk. <code>propose_action</code> only accepts plans marked feasible.</li>
 <li><b>Approval is enforced in code.</b> <code>execute_action</code> needs a one-time token bound to one <code>action_id</code>. Only the UI's Approve button creates it, so a prompt injection or a confused model cannot trigger a write.</li>
+<li><b>Permissions are enforced before the model sees anything.</b> <code>governance/policy.json</code> gives each user sites, the right to queue actions and an approval limit. The data layer loads only the user's sites, so the model cannot leak what it never received; the approval gate checks role, sites and limit, and every decision is written to a hash-chained audit log.</li>
 <li><b>Scenarios are data.</b> Each scenario is a folder of CSVs plus <code>expected.json</code>. Changing inputs means editing files, never agent logic. The same folders feed the eval harness.</li>
 </ol>
 
@@ -198,7 +201,7 @@ td:first-child{color:var(--ink)}
 </section>
 <section>
 <h2>What the eval reports</h2>
-<p>Tool call success rate, precision and recall on at-risk orders, calculation accuracy, the share of recommendations that meet every hard constraint, scenario pass rate, unsupported claims and median latency, all computed from the trace and <code>expected.json</code>. Latest run on Claude Haiku 5.5: 18/18 cases, 107/107 tool calls, precision and recall 1.00, 205/205 calculated fields, 0 unsupported claims, 0 unapproved executions, median 10.8 s.</p>
+<p>Tool call success rate, precision and recall on at-risk orders, calculation accuracy, the share of recommendations that meet every hard constraint, scenario pass rate, unsupported claims and median latency, all computed from the trace and <code>expected.json</code>. Latest run on Claude Haiku 5.5: 21/21 cases (including a permission-scoped user), 111/111 tool calls, precision and recall 1.00, 205/205 calculated fields, 0 unsupported claims, 0 unapproved executions, median 9.6 s, of which 99.9% is model time.</p>
 </section>
 </div>
 </main>

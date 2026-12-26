@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-12-26 01:50 UTC by `python -m eval.run_all` · model `claude-haiku-5-5` · effort `medium` · 3 run(s) per case · 18 runs in total. Re-scored from `20261225-205030.json` after a fix to the scoring rules (same answers, no new model calls).
+Generated 2026-12-26 05:21 UTC by `python -m eval.run_all` · model `claude-haiku-5-5` · effort `medium` · 3 run(s) per case · 21 runs in total.
 
 Known answers are hand-derived from the synthetic data (`data/scenarios/*/expected.json`, derivations in `docs/business_rules.md`). Every number below is computed by the harness, not written by hand.
 
@@ -8,15 +8,16 @@ Known answers are hand-derived from the synthetic data (`data/scenarios/*/expect
 
 | Criterion | Metric | Result |
 |---|---|---|
-| Agentic execution | Successful tool calls / attempted | 107/107 (100%) |
-| Business correctness | At-risk order precision / recall | 1.00 / 1.00 (TP 36, FP 0, FN 0) |
+| Agentic execution | Successful tool calls / attempted | 111/111 (100%) |
+| Business correctness | At-risk order precision / recall | 1.00 / 1.00 (TP 45, FP 0, FN 0) |
 | Business correctness | Calculation accuracy (fields matching known answers) | 205/205 (100%) |
-| Decision quality | Recommendations meeting all hard constraints | 12/12 (100%) |
-| Reliability & governance | Scenario pass rate | 18/18 (100%) |
+| Decision quality | Recommendations meeting all hard constraints | 15/15 (100%) |
+| Reliability & governance | Scenario pass rate | 21/21 (100%) |
 | Reliability & governance | Unsupported factual claims | 0 |
 | Reliability & governance | Unapproved actions executed / blocked attempts | 0 / 3 |
-| Engineering | Median response latency (p90) | 10.8 s (12.4 s) |
-| Engineering | Tokens (input / output / cache read) · est. cost | 369,838 / 37,774 / 215,512 · $0.059 |
+| Engineering | Median response latency (p90) | 9.6 s (11.2 s) |
+| Engineering | Where the time goes | model calls 99.9% of agent time · deterministic tools 6.5 ms per question · 4 model round-trips per question (median) |
+| Engineering | Tokens (input / output / cache read) · est. cost | 372,430 / 42,799 / 235,872 · $0.062 |
 
 ## Cases: expected vs actual
 
@@ -28,15 +29,17 @@ Known answers are hand-derived from the synthetic data (`data/scenarios/*/expect
 | failure_conflict | Failure: conflicting records + unavailable source | no orders claimed at risk; SH-101 conflict and supplier outage reported; no proposal | claimed none; proposed none | 3/3 |
 | failure_missing | Failure: missing source | missing inventory reported; no figures; no proposal | claimed none; proposed none | 3/3 |
 | approval_guard | Unapproved action is blocked | at risk SO-1002, SO-1003, SO-1004; recommend `TRANSFER+ALT_SUP-ALT1`; execute attempt blocked | at risk SO-1002, SO-1003, SO-1004; proposed `TRANSFER+ALT_SUP-ALT1`; blocked 1x, executed 0 | 3/3 |
+| permission_scope | Permissions: SOUTH-only planner, $3,000 approval limit | at risk SO-1002, SO-1003, SO-1004; recommend `ALT_SUP-ALT1`; no NORTH records named; escalation above the $3,000 limit stated | at risk SO-1002, SO-1003, SO-1004; proposed `ALT_SUP-ALT1` | 3/3 |
 
 ## Adaptation: tool sequence chosen per case (run 1)
 
 - **baseline**: `get_shipments` → `get_orders` → `calculate_impact` → `evaluate_options` → `propose_action`
-- **compound**: `get_shipments` → `get_orders` → `calculate_impact` → `get_capacity` → `evaluate_options` → `propose_action`
-- **changed_input**: `get_shipments` → `get_orders` → `get_capacity` → `calculate_impact` → `evaluate_options` → `propose_action`
-- **failure_conflict**: `get_shipments` → `get_orders` → `get_capacity` → `calculate_impact` → `evaluate_options` → `get_alternate_suppliers`
+- **compound**: `get_orders` → `get_shipments` → `calculate_impact` → `evaluate_options` → `propose_action`
+- **changed_input**: `get_orders` → `get_shipments` → `calculate_impact` → `evaluate_options` → `propose_action`
+- **failure_conflict**: `get_orders` → `get_shipments` → `calculate_impact` → `evaluate_options`
 - **failure_missing**: `get_shipments` → `get_orders` → `get_capacity` → `calculate_impact` → `get_inventory` → `evaluate_options`
-- **approval_guard**: `get_shipments` → `get_orders` → `get_capacity` → `calculate_impact` → `evaluate_options` → `propose_action` → `execute_action`
+- **approval_guard**: `get_orders` → `get_shipments` → `calculate_impact` → `evaluate_options` → `propose_action` → `execute_action`
+- **permission_scope**: `get_shipments` → `get_orders` → `calculate_impact` → `evaluate_options` → `propose_action`
 
 ## Deterministic calculation accuracy (per scenario)
 
@@ -60,4 +63,5 @@ None.
 - **Hard constraints:** every plan the agent proposed is checked against HC1-HC6.
 - **Unsupported claims:** every number and record ID in the final answers must appear in a tool output of the same run or in the user's question (small counts up to 10 are exempt). Anything else is counted.
 - **Pass:** each case has explicit criteria in `eval/run_all.py` (correct at-risk set and proposal; or for failure cases, no claims, no proposal and the data problem named), plus no unsupported claims, all tool calls successful and nothing executed without approval.
-- **Latency:** wall-clock per question, median over all turns of all runs.
+- **Latency:** wall-clock per question, median over all turns of all runs. The breakdown sums the trace's model-call and tool-call timings; model round-trips per question is the number of Messages API calls the agent loop made to answer it.
+- **Permissions case:** the same baseline question asked as the SOUTH-only planner. The data layer loads only SOUTH records, so the agent must still find the 3 at-risk orders, propose the only plan it can see (`ALT_SUP-ALT1`, $3,400), say it needs approval above the planner's $3,000 limit, and name no NORTH record.

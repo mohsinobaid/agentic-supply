@@ -1,0 +1,30 @@
+{
+  "_comment": "Who can see which sites, who can queue actions, and who can approve them up to what cost. Identities are simulated for the prototype; a real deployment would map these roles to SSO groups.",
+  "default_user": "ops.manager",
+  "users": {
+    "ops.manager": {
+      "display_name": "Operations manager",
+      "role": "ops_manager",
+      "sites": ["NORTH", "SOUTH"],
+      "can_propose": true,
+      "can_approve": true,
+      "approval_limit": null
+    },
+    "south.planner": {
+      "display_name": "SOUTH site planner",
+      "role": "planner",
+      "sites": ["SOUTH"],
+      "can_propose": true,
+      "can_approve": true,
+      "approval_limit": 3000
+    },
+    "viewer": {
+      "display_name": "Viewer (read-only)",
+      "role": "viewer",
+      "sites": ["NORTH", "SOUTH"],
+      "can_propose": false,
+      "can_approve": false,
+      "approval_limit": 0
+    }
+  }
+}
