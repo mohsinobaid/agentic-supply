@@ -8,6 +8,8 @@ An LLM agent that investigates a multi-site supply disruption, quantifies which 
 
 One orchestrator agent (Claude, tool use) plans and explains; deterministic Python tools do every calculation; a code-enforced approval gate guards the only write. See [`docs/architecture.html`](docs/architecture.html) and [`docs/business_rules.md`](docs/business_rules.md).
 
+![Architecture: one orchestrator agent, deterministic tools, a validating data layer and a code-enforced approval gate](docs/architecture.png)
+
 ## Layout
 
 ```

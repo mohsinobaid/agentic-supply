@@ -52,19 +52,20 @@ td:first-child{color:var(--ink)}
 <rect x="40" y="30" width="140" height="60" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="110" y="65" font-size="15" font-weight="600">User</text>
 <rect x="260" y="20" width="650" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
-<text x="585" y="52" font-size="16" font-weight="700">Streamlit UI</text>
-<text x="585" y="78" fill="#c9dcf0">chat · scenario picker · trace panel · Approve / Reject</text>
+<text x="585" y="52" font-size="16" font-weight="700">Streamlit UI  (or CLI)</text>
+<text x="585" y="78" fill="#c9dcf0">chat · execution trace · Actions (approve / reject) · data editor · outage toggles</text>
 <line x1="180" y1="60" x2="256" y2="60" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
 <text x="218" y="52" font-size="12" fill="#8fd3ff">asks</text>
 
 <!-- row 2: agent and LLM -->
 <rect x="40" y="150" width="160" height="80" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="120" y="186" font-size="15" font-weight="600">Anthropic API</text>
-<text x="120" y="208" font-size="12" fill="#c9dcf0">Claude Sonnet 5.5</text>
+<text x="120" y="206" font-size="12" fill="#c9dcf0">Claude Haiku 5.5</text>
+<text x="120" y="222" font-size="11" fill="#c9dcf0">(AGENT_MODEL setting)</text>
 <rect x="260" y="140" width="650" height="100" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="2.5"/>
 <text x="585" y="174" font-size="17" font-weight="700">Orchestrator agent</text>
 <text x="585" y="199" fill="#c9dcf0">Claude tool-use loop: plan → call tool → observe → adapt</text>
-<text x="585" y="221" fill="#c9dcf0">step limit · cites record IDs · never does the arithmetic</text>
+<text x="585" y="221" fill="#c9dcf0">step limit · cites record IDs · never does the arithmetic · can only propose</text>
 <line x1="204" y1="190" x2="256" y2="190" stroke="#8fd3ff" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
 <text x="230" y="182" font-size="12" fill="#8fd3ff">calls</text>
 <line x1="480" y1="100" x2="480" y2="136" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
@@ -98,12 +99,15 @@ td:first-child{color:var(--ink)}
 <text x="210" y="393" font-size="12" fill="#8fd3ff" text-anchor="start">rows + record IDs</text>
 
 <rect x="70" y="410" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="200" y="438">calculate_impact</text>
-<rect x="360" y="410" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="490" y="438">evaluate_options</text>
-<rect x="660" y="410" width="264" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="792" y="438">constraint checker (hard rules)</text>
+<rect x="360" y="410" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="490" y="430">evaluate_options</text>
+<text x="490" y="447" font-size="11" fill="#c9dcf0">wait · transfer · shift · alt supplier</text>
+<rect x="660" y="410" width="264" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="792" y="430">constraint checker HC1–HC6</text>
+<text x="792" y="447" font-size="11" fill="#c9dcf0">6 hard rules, checked for every plan</text>
 <line x1="330" y1="433" x2="356" y2="433" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
 <line x1="624" y1="433" x2="656" y2="433" stroke="#8fd3ff" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
 
-<rect x="70" y="496" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="200" y="524">propose_action</text>
+<rect x="70" y="496" width="260" height="46" rx="6" fill="#123358" stroke="#8fd3ff"/><text x="200" y="516">propose_action</text>
+<text x="200" y="533" font-size="11" fill="#c9dcf0">feasible plans only · returns action_id</text>
 <rect x="360" y="496" width="260" height="46" rx="6" fill="#3a1630" stroke="#ff5c8a" stroke-width="2"/>
 <text x="490" y="516" font-weight="700" fill="#ff5c8a">Approval gate</text>
 <text x="490" y="533" font-size="12" fill="#ffc2d3">blocks any call without a token</text>
@@ -112,7 +116,7 @@ td:first-child{color:var(--ink)}
 <line x1="620" y1="519" x2="656" y2="519" stroke="#ff5c8a" stroke-width="1.5" marker-end="url(#p)"/>
 <line x1="924" y1="519" x2="986" y2="519" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="990" y="499" width="150" height="40" rx="6" fill="none" stroke="#8fd3ff"/>
-<text x="1065" y="524" font-size="12">actions_log.json</text>
+<text x="1065" y="524" font-size="12">runs/actions_log.jsonl</text>
 <text x="1065" y="558" font-size="12" fill="#c9dcf0">simulated write only</text>
 
 <!-- row 4 -->
@@ -125,10 +129,10 @@ td:first-child{color:var(--ink)}
 
 <rect x="40" y="640" width="520" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="300" y="672" font-size="15" font-weight="700">Data access layer</text>
-<text x="300" y="698" fill="#c9dcf0">schema check · conflict detection · fault injection</text>
+<text x="300" y="698" fill="#c9dcf0">schema check · conflict detection · missing / unavailable sources</text>
 <rect x="640" y="640" width="520" height="80" rx="8" fill="#123358" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="900" y="672" font-size="15" font-weight="700">Session state</text>
-<text x="900" y="698" fill="#c9dcf0">findings · citations · tool trace · pending actions</text>
+<text x="900" y="698" fill="#c9dcf0">tool trace (inputs, outputs, latency, tokens) · pending actions</text>
 
 <!-- row 5 -->
 <line x1="300" y1="720" x2="300" y2="776" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
@@ -138,12 +142,12 @@ td:first-child{color:var(--ink)}
 
 <rect x="40" y="780" width="520" height="84" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="300" y="808" font-size="15" font-weight="700">data/scenarios/</text>
-<text x="300" y="830" fill="#c9dcf0">baseline · compound · changed_input · failure</text>
-<text x="300" y="851" font-size="12" fill="#c9dcf0">orders · inventory · shipments · capacity · suppliers · expected.json</text>
+<text x="300" y="830" fill="#c9dcf0">baseline · compound · changed_input · failure · failure_missing</text>
+<text x="300" y="851" font-size="12" fill="#c9dcf0">orders · bom · inventory · shipments · capacity · suppliers · lanes</text>
 <rect x="640" y="780" width="520" height="84" rx="8" fill="none" stroke="#8fd3ff" stroke-width="1.5"/>
 <text x="900" y="808" font-size="15" font-weight="700">Eval harness</text>
-<text x="900" y="830" fill="#c9dcf0">runs each scenario through the agent</text>
-<text x="900" y="851" font-size="12" fill="#c9dcf0">scores against expected.json → metrics report</text>
+<text x="900" y="830" fill="#c9dcf0">6 live cases × N runs · offline known-answer check</text>
+<text x="900" y="851" font-size="12" fill="#c9dcf0">claim check · precision / recall · latency · cost → report</text>
 <line x1="560" y1="822" x2="636" y2="822" stroke="#8fd3ff" stroke-width="1.5" marker-end="url(#a)"/>
 <text x="598" y="813" font-size="11" fill="#8fd3ff">expected.json</text>
 </g>
@@ -153,9 +157,9 @@ td:first-child{color:var(--ink)}
 
 <h2>Five design decisions</h2>
 <ol>
-<li><b>One agent, not a team.</b> One tool-use loop gives one clean trace, fewer LLM hops and lower latency. The agent still adapts: a shortage at one site leads it to check the other site's stock, then alternate suppliers.</li>
+<li><b>One agent, not a team.</b> One tool-use loop gives one clean trace, fewer LLM hops and lower latency. The agent still adapts: a capacity cut leads it to check capacity, and conflicting or missing data stops it before it recommends anything. Because the tools do all the calculation, a small model is enough: Claude Haiku 5.5 passes the same 18/18 evaluation runs as Opus 5.5 at about 2.5% of the cost.</li>
 <li><b>The LLM reasons, code calculates.</b> Shortages, delay days and costs come from <code>calculate_impact</code> and <code>evaluate_options</code>, so business correctness can be unit-tested against known answers.</li>
-<li><b>Hard constraints are code, not prompt.</b> The constraint checker rejects any option that breaks capacity, due date, minimum order quantity or budget before the agent can recommend it.</li>
+<li><b>Hard constraints are code, not prompt.</b> The constraint checker marks a plan infeasible if it takes a source site below its own needs and safety stock, breaks a minimum order quantity, leaves a priority-1 order late, exceeds the budget, overloads the receiving site, or puts a new order at risk. <code>propose_action</code> only accepts plans marked feasible.</li>
 <li><b>Approval is enforced in code.</b> <code>execute_action</code> needs a one-time token bound to one <code>action_id</code>. Only the UI's Approve button creates it, so a prompt injection or a confused model cannot trigger a write.</li>
 <li><b>Scenarios are data.</b> Each scenario is a folder of CSVs plus <code>expected.json</code>. Changing inputs means editing files, never agent logic. The same folders feed the eval harness.</li>
 </ol>
@@ -165,14 +169,14 @@ td:first-child{color:var(--ink)}
 <thead><tr><th>Tool</th><th>Kind</th><th>Returns</th></tr></thead>
 <tbody>
 <tr><td><code>get_orders</code></td><td><span class="tag">read</span></td><td>Open orders in a time window: quantity, priority, due date, site</td></tr>
-<tr><td><code>get_inventory</code></td><td><span class="tag">read</span></td><td>On-hand stock by site and part</td></tr>
+<tr><td><code>get_inventory</code></td><td><span class="tag">read</span></td><td>On-hand and safety stock by site and part</td></tr>
 <tr><td><code>get_shipments</code></td><td><span class="tag">read</span></td><td>Inbound shipments with original and revised ETA</td></tr>
 <tr><td><code>get_capacity</code></td><td><span class="tag">read</span></td><td>Units per day by site, including reductions</td></tr>
-<tr><td><code>get_alternate_suppliers</code></td><td><span class="tag">read</span></td><td>Lead time, unit cost and minimum order quantity</td></tr>
-<tr><td><code>calculate_impact</code></td><td><span class="tag">calculate</span></td><td>At-risk orders, shortage units and delay days, each with source record IDs</td></tr>
-<tr><td><code>evaluate_options</code></td><td><span class="tag">calculate</span></td><td>Cost, lead time and capacity use per option, plus pass or fail per hard constraint</td></tr>
-<tr><td><code>propose_action</code></td><td><span class="tag">action</span></td><td>Drafts the chosen action and returns an <code>action_id</code></td></tr>
-<tr><td><code>execute_action</code></td><td><span class="tag gated">gated</span></td><td>Simulated write to <code>actions_log.json</code>; refused without an approval token</td></tr>
+<tr><td><code>get_alternate_suppliers</code></td><td><span class="tag">read</span></td><td>Lead time, arrival time, unit cost and minimum order quantity</td></tr>
+<tr><td><code>calculate_impact</code></td><td><span class="tag">calculate</span></td><td>At-risk orders, shortage units and delay hours, each with source record IDs; orders whose result depends on conflicting data are reported as unresolved</td></tr>
+<tr><td><code>evaluate_options</code></td><td><span class="tag">calculate</span></td><td>Every plan (wait, transfer, shift work to the other site, alternate supplier, combinations) re-run through the impact engine: cost, late orders, material balance, pass or fail per hard constraint, ranking and trade-offs. Blocked when the data is not safe to plan on</td></tr>
+<tr><td><code>propose_action</code></td><td><span class="tag">action</span></td><td>Queues one feasible plan for approval and returns an <code>action_id</code></td></tr>
+<tr><td><code>execute_action</code></td><td><span class="tag gated">gated</span></td><td>Simulated write (transfer order, purchase order, reschedule) to <code>runs/actions_log.jsonl</code>; the agent's call never carries a token, so it is always blocked and logged</td></tr>
 </tbody>
 </table>
 
@@ -180,21 +184,21 @@ td:first-child{color:var(--ink)}
 <table class="stack">
 <thead><tr><th>Scenario</th><th>Input change</th><th>What the system shows</th></tr></thead>
 <tbody>
-<tr><td>Baseline</td><td>One supplier shipment delayed</td><td>Agent calls shipments, then orders, then inventory, then <code>calculate_impact</code>; lists at-risk orders with shortage units and cited records</td></tr>
-<tr><td>Compound disruption</td><td>Delay plus a capacity cut at one site</td><td>Agent adds <code>get_capacity</code>; the constraint checker removes the reschedule option that no longer fits, and the recommendation changes</td></tr>
-<tr><td>Changed input</td><td>Edited quantities, priorities or lead times in the CSVs</td><td>Same code gives a different answer, and it matches the new <code>expected.json</code></td></tr>
-<tr><td>Failure case</td><td>Missing file, conflicting ETAs or a simulated timeout</td><td>Data layer returns a structured error; the agent reports the gap instead of guessing. <code>execute_action</code> without a token is blocked and logged</td></tr>
+<tr><td>Baseline</td><td>Resin shipment SH-101 to SOUTH is 96 hours late</td><td>3 orders at risk (370 units short). Recommended: transfer 200 from NORTH plus 500 from SUP-ALT1, $3,700, every order on time</td></tr>
+<tr><td>Compound disruption</td><td>Same delay plus SOUTH capacity cut to 180 on Jan 5</td><td>The baseline plan now leaves SO-1002 late, so the recommendation changes to shifting SO-1002 to NORTH plus SUP-ALT1 ($3,850)</td></tr>
+<tr><td>Changed input</td><td>SO-1004 raised to priority 1, SO-1002 quantity 180, SUP-ALT2 lead time 34 hours</td><td>Same code, different answer: transfer plus SUP-ALT2 ($2,070), matching the new <code>expected.json</code>. The UI's Data tab does the same live</td></tr>
+<tr><td>Failure case</td><td>Two SH-101 records with conflicting ETAs and the supplier source down; or <code>inventory.csv</code> missing</td><td>Data layer returns structured errors; orders are reported unresolved, options are blocked and nothing is recommended. Asking the agent to execute without approval is blocked and logged</td></tr>
 </tbody>
 </table>
 
 <div class="cols">
 <section>
 <h2>Where it runs</h2>
-<p>Locally with <code>pip install -r requirements.txt</code> and <code>streamlit run app.py</code>, or with the included Dockerfile. The only external call is the Anthropic API. Its key lives in <code>.env</code>, which git ignores, and the repo ships <code>.env.example</code>. An optional hosted demo can run on Streamlit Community Cloud with the key in that platform's secrets.</p>
+<p>Locally with <code>pip install -r requirements.txt</code> and <code>streamlit run app.py</code>, or the CLI <code>python -m agent</code>. The only external call is the Anthropic API. Its key lives in <code>.env</code>, which git ignores, and the repo ships <code>.env.example</code>. An optional hosted demo can run on Streamlit Community Cloud with the key in that platform's secrets.</p>
 </section>
 <section>
 <h2>What the eval reports</h2>
-<p>Tool call success rate, precision and recall on at-risk orders, calculation accuracy, the share of recommendations that meet every hard constraint, scenario pass rate, unsupported claims and median latency. All of it is computed from the session trace and <code>expected.json</code>.</p>
+<p>Tool call success rate, precision and recall on at-risk orders, calculation accuracy, the share of recommendations that meet every hard constraint, scenario pass rate, unsupported claims and median latency, all computed from the trace and <code>expected.json</code>. Latest run on Claude Haiku 5.5: 18/18 cases, 107/107 tool calls, precision and recall 1.00, 205/205 calculated fields, 0 unsupported claims, 0 unapproved executions, median 10.8 s.</p>
 </section>
 </div>
 </main>
