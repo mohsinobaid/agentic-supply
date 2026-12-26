@@ -113,14 +113,14 @@ def window_requirements(st: State, site: str, part: str) -> int:
     return sum(st.bom.get(o.product, {}).get(part, 0) * o.qty for o in st.window_orders() if o.site == site)
 
 
-def transferable(st: State, site: str, part: str) -> dict[str, int]:
+def transferable(st: State, site: str, part: str) -> dict[str, Any]:
     """R8: stock a site can give away without hurting its own in-window orders or its safety stock."""
     inv = st.inventory.get((site, part))
     on_hand = inv.on_hand if inv else 0
     safety = inv.safety_stock if inv else 0
     commit = window_requirements(st, site, part)
-    return {"on_hand": on_hand, "in_window_commitments": commit, "safety_stock": safety,
-            "transferable": max(0, on_hand - commit - safety)}
+    return {"record_id": inv.record_id if inv else None, "on_hand": on_hand, "in_window_commitments": commit,
+            "safety_stock": safety, "transferable": max(0, on_hand - commit - safety)}
 
 
 def run_impact(st: State) -> dict[str, Any]:

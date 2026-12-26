@@ -36,7 +36,8 @@ def test_recommendation_and_runner_up(scenario):
     r, exp = _run(scenario)
     assert r["data"]["recommended"] == exp["options"]["recommended"]
     assert r["data"]["runner_up"] == exp["options"]["runner_up"]
-    assert r["data"]["transferable"] == exp["transferable"]
+    figures = {k: {f: v for f, v in x.items() if f != "record_id"} for k, x in r["data"]["transferable"].items()}
+    assert figures == exp["transferable"]
 
 
 @pytest.mark.parametrize("scenario", CLEAN)
@@ -84,3 +85,20 @@ def test_budget_constraint_enforced(tmp_path):
     d = evaluate_options(Scenario(dst))["data"]
     assert "HC4_BUDGET" in d["plans"]["TRANSFER+ALT_SUP-ALT1"]["violations"]
     assert d["recommended"] == "ALT_SUP-ALT1"
+
+
+def test_plans_report_material_surplus_so_the_agent_never_computes_it():
+    plans = evaluate_options(Scenario.load("baseline"))["data"]["plans"]
+    m = plans["TRANSFER+ALT_SUP-ALT1"]["material"]
+    assert (m["part"], m["site"]) == ("RES-200", "SOUTH")
+    assert (m["shortage_to_cover_units"], m["units_added"], m["surplus_units"], m["uncovered_units"]) == (370, 700, 330, 0)
+    assert plans["ALT_SUP-ALT1"]["material"]["surplus_units"] == 130  # MOQ 500 against a 370-unit shortage
+    shift = plans["SHIFT+ALT_SUP-ALT1"]["material"]  # shifting SO-1002 removes its 150-unit need
+    assert (shift["shortage_to_cover_units"], shift["surplus_units"]) == (220, 280)
+    assert plans["TRANSFER"]["material"]["uncovered_units"] == 170
+
+
+def test_transfer_limit_cites_its_source_inventory_record():
+    out = evaluate_options(Scenario.load("baseline"))
+    assert out["data"]["transferable"]["NORTH|RES-200"]["record_id"] == "INV-N-RES"
+    assert "INV-N-RES" in out["record_ids"]

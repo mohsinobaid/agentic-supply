@@ -181,17 +181,31 @@ def evaluate_options(sc: Scenario) -> dict[str, Any]:
             firsts.append((f"SHIFT{tag}", lambda st, ln=ln, m=moved: apply_shift(st, ln, m),
                            {"transferable": limit, "shift_inputs": inputs}))
 
+    base_short = _shortage(base, target, part) if part else 0
+
+    def material(actions: list[dict], need: int) -> dict[str, Any]:
+        # Units of the short part this plan brings to the focus site, against the shortage it has to cover
+        # (a SHIFT removes the moved orders' need instead of adding stock). Computed here so the agent never
+        # has to do this arithmetic itself.
+        added = sum(a["qty"] for a in actions
+                    if a["type"] in ("TRANSFER", "ALT_SUPPLIER") and a["part"] == part and a["to_site"] == target)
+        return {"part": part, "site": target, "shortage_to_cover_units": need, "units_added": added,
+                "surplus_units": max(0, added - need), "uncovered_units": max(0, need - added)}
+
     plans: dict[str, dict[str, Any]] = {}
     for fname, fapply, limits in firsts:
         st1 = st0.clone()
         a1 = [fapply(st1)] if fapply else []
-        plans[fname] = _evaluate(fname, st1, a1, wait_risk, limits)
         left = _shortage(run_impact(st1), target, part) if part else 0
+        need = left if fname.startswith("SHIFT") else base_short
+        plans[fname] = _evaluate(fname, st1, a1, wait_risk, limits)
+        plans[fname]["material"] = material(a1, need)
         for s in alts if left > 0 else []:
             st2 = st1.clone()
             a2 = a1 + [apply_alt(st2, s, target, max(left, s.min_order_qty))]
             name = f"ALT_{s.supplier_id}" if fname == "WAIT" else f"{fname}+ALT_{s.supplier_id}"
             plans[name] = _evaluate(name, st2, a2, wait_risk, limits)
+            plans[name]["material"] = material(a2, need)
 
     feasible = sorted((p for p in plans.values() if p["feasible"]), key=_rank_key)
     rec = feasible[0] if feasible else None
@@ -222,6 +236,7 @@ def evaluate_options(sc: Scenario) -> dict[str, Any]:
         "notes": notes,
     }
     ids = [a.get("supplier_id") or a.get("lane") for p in plans.values() for a in p["actions"]]
+    ids += [x["record_id"] for x in xfer_info.values()]  # the source inventory behind each transfer limit
     out = envelope("evaluate_options", data, issues, [i for i in ids if i] + base["at_risk_orders"])
     if notes:
         out["status"] = "partial"

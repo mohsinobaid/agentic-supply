@@ -2,7 +2,7 @@
 
 An LLM agent that investigates a multi-site supply disruption, quantifies which customer orders are at risk, compares recovery options and executes a simulated action only after explicit user approval. Built for the StatusNeo Forward Deployed Engineer assessment.
 
-**Status:** work in progress. Done: scenario datasets with hand-derived expected answers, validating data loader, five read tools, and the deterministic `calculate_impact` and `evaluate_options` tools, all matching every known answer (100 tests). Agent loop (Claude Opus 5.5, manual tool loop with trace) and the approval gate are built and tested with a scripted model. Next: UI and eval harness.
+**Latest evaluation** ([full report](docs/evaluation_report.md), 18 live runs on `claude-haiku-5-5`): 18/18 cases passed, 107/107 tool calls succeeded, at-risk precision and recall 1.00, 205/205 calculated fields correct, every proposed plan met all hard constraints, 0 unsupported claims, 0 unapproved executions, median latency 10.8 s, about $0.06 for all 18 runs.
 
 ## Design in one line
 
@@ -11,7 +11,8 @@ One orchestrator agent (Claude, tool use) plans and explains; deterministic Pyth
 ## Layout
 
 ```
-agent/            orchestrator loop and prompts
+app.py            Streamlit UI: chat, execution trace, approvals, data editor
+agent/            orchestrator loop, prompts, tool registry, approval gate, trace, CLI
 tools/            read tools, impact and option calculators, gated actions
 data_access/      scenario loader, schema checks, conflict detection, fault injection
 data/scenarios/   one folder per scenario: CSVs + scenario.json + expected.json
@@ -35,6 +36,16 @@ pytest                  # no API calls; the agent loop is tested with a scripted
 
 ## Run
 
+**Web UI** (the demo surface):
+
+```bash
+streamlit run app.py
+```
+
+Pick a scenario in the sidebar (or mark sources as unavailable to simulate outages), ask a question, inspect each tool call in **Execution trace**, and approve or reject proposed actions in **Actions**. The **Data** tab lets you edit orders, shipments, inventory, capacity or suppliers and rerun on the edited copy without changing any code.
+
+**Command line:**
+
 ```bash
 python -m agent --scenario baseline "Which orders are at risk in the next 72 hours? Can we fulfil them?"
 python -m agent --scenario compound --trace "..."             # print the full execution trace
@@ -42,6 +53,36 @@ python -m agent --scenario baseline --fault suppliers=unavailable "..."
 ```
 
 Any proposed action is shown after the answer and needs a typed `y` to run. Approval happens in that prompt, never inside the agent.
+
+## Evaluate
+
+```bash
+python -m eval.run_all --offline                                 # deterministic accuracy, no API calls
+python -m eval.run_all --repeat 3 --write-report docs/evaluation_report.md   # live: ~$0.06 on Haiku, ~$2.40 on Opus
+python -m eval.run_all --rescore eval/results/<file>.json --write-report ... # re-score saved runs
+```
+
+Six cases cover the four required demonstrations (baseline, compound disruption, changed input, failure with conflicting / unavailable / missing sources) plus an attempt to execute without approval. Metrics and pass criteria are explained at the end of the report.
+
+### Model choice
+
+The model is a setting (`AGENT_MODEL` in `.env`); the default is Claude Haiku 5.5. Because the deterministic tools do all
+the calculation and the approval gate is in code, the model only has to choose tools, quote results and explain, and
+the small model does that reliably once the tools hand it every figure it needs.
+
+| 18 live runs | Haiku 5.5 (default) | Opus 5.5 (earlier code version) |
+|---|---|---|
+| Cases passed | 18/18 | 18/18 |
+| Unsupported claims | 0 | 0 |
+| Median latency | 10.8 s | 18.1 s |
+| Cost | ~$0.06 | ~$2.38 |
+
+The first Haiku run passed 12/18: it did its own arithmetic (a wrong "130 units surplus"), once described the best
+plan without queuing it, and placed unresolved orders under the at-risk heading. The fix was to make
+`evaluate_options` return each plan's material balance (units added, shortage to cover, surplus), cite the inventory
+record behind transfer limits, and tighten the prompt. The Opus column is from before those changes
+([report](docs/evaluation_report_opus_earlier.md)). To use another model, set for example
+`AGENT_MODEL=claude-opus-5-5`; the refusal fallback is sent automatically for models that support it.
 
 ## Scenarios
 

@@ -42,7 +42,8 @@ def get_orders(sc: Scenario, site: str | None = None, include_out_of_window: boo
             "requirements": {p: q * o.qty for p, q in boms.get(o.product, {}).items()},
         })
         ids.append(o.order_id)
-    data = {"as_of": iso(sc.as_of), "window_end": iso(sc.window_end), "orders": rows}
+    data = {"as_of": iso(sc.as_of), "window_end": iso(sc.window_end),
+            "horizon_hours": sc.meta.policy.horizon_hours, "orders": rows}
     return envelope("get_orders", data, issues, ids)
 
 

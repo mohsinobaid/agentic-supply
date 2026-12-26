@@ -46,6 +46,7 @@ All times are UTC.
   - HC4: total plan cost is within `expedite_budget`.
   - HC5: orders moved by a SHIFT fit the receiving site's capacity.
   - HC6: the plan puts no order at risk that waiting would not (do no harm).
+- **R12a Material balance** (reported per plan, not used for ranking). For the focus site and part: `shortage_to_cover` is the at-risk shortage (after a SHIFT, the shortage left once the moved orders' need is gone); `units_added` is the plan's TRANSFER plus ALT_SUPPLIER quantity; `surplus_units = max(0, units_added - shortage_to_cover)` and `uncovered_units = max(0, shortage_to_cover - units_added)`. Baseline TRANSFER+ALT_SUP-ALT1: 700 added for 370, so 330 surplus. The agent quotes these instead of computing them.
 - **R12 Recommendation.** Among feasible plans: fewest late orders, then fewest total late hours, then lowest cost. The runner-up is the next plan in that ranking. If no plan is feasible, the system says so and shows the least-bad plans; it does not relax a hard constraint on its own.
 
 ## Baseline derivation (checks `data/scenarios/baseline/expected.json`)

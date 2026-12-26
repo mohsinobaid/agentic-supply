@@ -60,7 +60,18 @@ def test_full_investigation_proposes_but_cannot_execute():
     # request shape: adaptive thinking, explicit effort, fallbacks, no forced tool_choice
     r0 = client.requests[0]
     assert r0["thinking"]["type"] == "adaptive" and r0["output_config"]["effort"]
-    assert r0["fallbacks"] == "default" and "tool_choice" not in r0
+    assert "tool_choice" not in r0
+
+
+@pytest.mark.parametrize("model, sent", [("claude-opus-5-5", True), ("claude-sonnet-5-5", True),
+                                         ("claude-haiku-5-5", False)])
+def test_refusal_fallback_is_sent_only_where_the_model_supports_it(model, sent):
+    client = FakeClient([msg(text("ok"), stop="end_turn")])
+    agent = SupplyAgent("baseline", client=client, config=AgentConfig(model=model, fallbacks=True))
+    agent.ask("hi")
+    r0 = client.requests[0]
+    assert r0["model"] == model
+    assert (r0.get("fallbacks") == "default") is sent and ("betas" in r0) is sent
 
 
 def test_model_cannot_execute_even_when_asked():

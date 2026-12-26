@@ -53,7 +53,7 @@ class SupplyAgent:
             thinking={"type": "adaptive", "display": "summarized"},
             output_config={"effort": self.config.effort},
         )
-        if self.config.fallbacks:
+        if self.config.use_fallbacks:
             kw.update(betas=[FALLBACK_BETA], fallbacks="default")
         return self.client.beta.messages.create(**kw)
 
